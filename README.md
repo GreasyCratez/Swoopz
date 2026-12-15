@@ -19,8 +19,9 @@ Trap Wobble 808, Tape Stop Loop, Bent: Gnarly 89 and Bent: Spiral Stairs; render
 
 Not affiliated with or endorsed by the makers of the original hardware.
 
-**Status:** 0.1.0 (2026-12-14): built and tested offline 2026-12-14 (DSP tests pass, validator 0 errors, host_sim
-PASS). Not installed on an MPC yet, not heard on one yet.
+**Status:** 0.2.0 (2026-12-14): built and tested offline (DSP tests pass, validator 0 errors, host_sim PASS) and tried
+on an MPC Key 61 (firmware 3.10.1.12). First public release; the new 3D pedal skin is the only change from the 0.1.0
+test build (no DSP, parameter or Q-Link change).
 
 ## Requirements
 
@@ -127,6 +128,8 @@ Motion, Rate, Depth, Level.
   A splice shifter lines its splices up with the chord's shared period, and equal-tempered notes don't share one
   exactly. You hear it as a slight beating on big held chords, as on any polyphonic shifter; switch to CLASSIC for a
   single-note line.
+* Expression pedal support is not implemented: there is no way yet to drive the treadle from a real expression pedal
+  or MIDI controller; use the TREADLE parameter or one of the other feet.
 * Not like the pedal: no expression jack or MIDI inside the MPC, so the treadle is a parameter (see "Playing it");
   the pedal's MIDI-only settings are knobs here; MIX, TONE, LEVEL, KICK, RISE / FALL, CURVE, QUANTIZE, MOTION, the
   Custom mode and Oct Up+Dn are ours.
@@ -155,9 +158,13 @@ The pedal's DSP board after a circuit bender got to it (REV GC-80). Bend down = 
 
 ## Look
 
-Our own design, not the pedal's panel: a grape metal-flake box with cream print and mint and butter knobs, a
-chrome treadle with a ribbed rubber pad that tilts as you rock it, a mint pitch ladder beside it lighting from HEEL
-to TOE, and the wordmark "swoopz" with a swoosh under it. Details in `docs/DESIGN.md`.
+0.2.0: the pedal as a 3D object, after the treadle-pitch pedals it is modelled on: a lacquer-red box with a long black
+treadle that rocks in its pocket as you move TREADLE (33 rendered positions), a 13-lamp pitch ladder lighting from HEEL
+to TOE, the MODE, MIX and TONE knobs, a chrome KICK toggle, the ENGAGE lamp and a chrome footswitch, with the
+Greasy.wtf mark in the top corner and a slide-whistle swoosh gliding out to the footswitch. A black control deck beside
+it holds the Q-Link columns, their values and a card with the chart of the modes; the MOTION page keeps the same
+pedal on the left, so the treadle rocks while the motion plays. The BENT page is unchanged (a slide whistle etched in
+the copper). Details in `docs/DESIGN.md`.
 
 ## Contact
 
@@ -175,4 +182,5 @@ were used as a reference only.
 
 ## Changes
 
-* **0.1.0** (2026-12-14): first build, not released yet.
+* **0.2.0** (2026-12-14): new 3D pedal skin (skin only; the DSP, parameters, Q-Links and presets are untouched).
+* **0.1.0** (2026-12-14): first build (internal test build, never released).

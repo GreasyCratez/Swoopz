@@ -114,3 +114,38 @@ not the pedal's panel (no red box, no treadle trade dress):
 - the outboard panel: SWOOP (Rise, Fall, Curve, Quantize), RANGE (Engine, Heel, Toe, Level) and a chart of the modes;
 - MOTION page: MOVE, LOOP and the eight STEPS, with a short "how it moves" note;
 - BENT page: the board, a slide whistle etched in the copper.
+
+## Reskin 2026-12-14 (0.2.0): the pedal, in 3D
+
+Asked for by the user on 2026-12-14 ("do what you did with Junkz and Howlz"): the same route (handbook
+`references/pedal-3d-process.md`). The 0.1.0 face above (grape metal flake, chrome treadle) is replaced by a rendered
+lacquer-red box with a black rocking treadle. Skin only: no DSP, parameter or Q-Link change (`skins/Q-Links.json` is
+byte-identical to 0.1.0, checked with `cmp`).
+
+No product photo was kept for this one (nothing in `briefs/`): the layout is modelled from the treadle-pedal family
+the plugin is named after (a long treadle on the left, a narrow control column on the right, a vertical lamp ladder,
+red enamel, hollow poster lettering on the treadle), seen in a browser only. All geometry, lettering and artwork are
+ours. Files: `tools/face_geom.py` (positions, inches), `tools/face_paint.py` (the flat prints of the box and the
+treadle), `tools/render_pedal.py` (Blender 5.1: the box with its pocket, the treadle on an axle, the hardware),
+`tools/chassis/` (checked in: the plate, `anchors.json`, the KICK toggle patches, 33 treadle frames),
+`tools/make_skin.py` (live parts + the control deck).
+
+| Part | Swoopz 0.2.0 |
+|---|---|
+| Box | lacquer red (172, 24, 32), cream print, a double frame, rosettes round four black screws, side jacks |
+| Treadle | black satin pad with grip ribs at both ends, a chrome bezel, hollow **SWOOPZ** in poster letters reading from the heel up (cream outline, red fill); it sits on an axle 62 % of the way down and rocks +-16 degrees. 33 frames rendered as patches of whole screen pixels, played by TREADLE or a vertical drag; the sheen on the pad moves with the tilt |
+| Pitch ladder | 13 lamps (TOE at the top, HEEL at the bottom); a 13-frame film strip bound to TREADLE lights them from the heel up, the top one hottest |
+| MODE, MIX, TONE | black knurled knobs, white pointers drawn along the knob's own perspective (127 frames each); ticks round them; the values show on the deck |
+| KICK | a chrome mini toggle, rendered up (TOE) and down |
+| ENGAGE | a lens in a chrome bezel (lit red while engaged) and a chrome footswitch |
+| Our spin | the slide-whistle swoosh gliding from the heel of the treadle out to the footswitch; the Greasy.wtf mark in the top corner |
+
+Screen: the pedal on the left of both PEDAL and MOTION, a black CONTROL DECK on the right in the same Q-Link columns as
+before (PEDAL: Mode / Mix / Tone / Engage, Treadle / Kick, Rise / Fall / Curve / Quantize, Engine / Heel / Toe / Level;
+MOTION: Motion / Rate / Shape / Depth, Rec / Length / Treadle / Kick, Steps 1-4, Steps 5-8) with a brushed-aluminium
+card (the mode chart on PEDAL, "how it moves" on MOTION). BENT untouched.
+
+Open: the red is softened from a primary (house rule for loud faces); change `RED` in `tools/face_paint.py` and
+`tools/render_pedal.py` together to restyle (the old grape is gone from the skin). The treadle strip is the biggest file
+(about 3.3 MB, 33 frames at 256 colours): fewer frames or a smaller patch shrink it. The ladder is a 13-frame Image film
+strip bound to TREADLE (the same mechanism as the ENGAGE LED's two frames); not yet seen on an MPC.
