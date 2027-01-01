@@ -149,3 +149,10 @@ Open: the red is softened from a primary (house rule for loud faces); change `RE
 `tools/render_pedal.py` together to restyle (the old grape is gone from the skin). The treadle strip is the biggest file
 (about 3.3 MB, 33 frames at 256 colours): fewer frames or a smaller patch shrink it. The ladder is a 13-frame Image film
 strip bound to TREADLE (the same mechanism as the ENGAGE LED's two frames); not yet seen on an MPC.
+
+## Desk and margins 2027-01-01 (0.2.1)
+
+PEDAL and MOTION lie on the butcher-block desk (handbook `desk-and-margins.md`); BENT is unchanged. Pedal at 95 %
+(camera 29.5 -> 31.05). The 33 treadle frames are baked transparent and `make_skin.py` lays each over the same desk
+crop as the page. MIX / TONE touch cells are 62 px (MODE 76). Order: `face_paint.py`, `desk_wood.py --out
+tools/chassis`, `render_pedal.py -- --desk`, `render_pedal.py`.

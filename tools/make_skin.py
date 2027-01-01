@@ -17,6 +17,9 @@ Quantize, D Engine / Heel / Toe / Level, and the mode chart on a card. MOTION (f
 B Rec / Length / Treadle / Kick, C Step 1-4, D Step 5-8; the same pedal on the left, so the treadle rocks while the
 motion plays. BENT (fnKey 2): tools/bent_board.py + tools/bent_spec.py, untouched.
 
+0.2.1: PEDAL and MOTION lie on the butcher-block desk (tools/chassis/desk.png, tools/desk_wood.py) with wood showing
+round the deck; the pedal is at 95 %. The treadle frames are baked transparent and laid over the desk. BENT is untouched.
+
 No maker name, logo, product name or copied artwork anywhere.
 
 Usage:  make_skin.py <build/params.json> <out skins dir> [--preview <dir>] [--marker-font <path, mock-ups only>]
@@ -425,18 +428,29 @@ KNOB_BASE, KNOB_LIT = (30, 30, 32), (112, 112, 118)
 CHASSIS = os.path.join(HERE, "chassis")
 with open(os.path.join(CHASSIS, "anchors.json"), encoding="utf-8") as _f:
     ANCH = json.load(_f)
-FACE_S = 80                               # a face knob's film strip cell (pointer only)
+FACE_S = {"Mode": 76, "Mix": 62, "Tone": 62}   # a face knob's film strip cell (pointer only)
 
 # The deck: right of the pedal
-PX, PY, PW, PH = 386, 8, 886, 612
-COL_X0, COL_PITCH = 402, 150              # Q-Link frames 140 wide, 10 apart
-CELL_W = 128
+MARGIN = 26                               # wood showing round the deck
+GAP = 22                                  # wood between the pedal and the deck
+
+
+def _pedal_right():
+    """The pedal's right-most solid pixel on the screen (its side jack), read off the plate."""
+    a = np.asarray(Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA"))[..., 3]
+    return int(np.where((a > 200).any(axis=0))[0].max())
+
+
+PX, PY = _pedal_right() + GAP, MARGIN
+PW, PH = 1280 - MARGIN - PX, 628 - 2 * MARGIN
+COL_X0, COL_PITCH = PX + 18, 143          # Q-Link frames 136 wide, 7 apart
+CELL_W = 124
 QPAD = 6
-CARD = (1012, 30, 246, 566)
+CARD = (COL_X0 + 4 * COL_PITCH - 2, PY + 22, PX + PW - 14 - (COL_X0 + 4 * COL_PITCH - 2), PH - 44)
 # Four rows on both decks
-ROWS, CELL_H, KNOB = (96, 222, 348, 474), 116, 56
-NAME_Y, VAL_Y = 72, 86
-VAL_W, VAL_H = 116, 24
+ROWS, CELL_H, KNOB = tuple(MARGIN + 80 + 113 * i for i in range(4)), 108, 56
+NAME_Y, VAL_Y = 70, 82
+VAL_W, VAL_H = 112, 24
 
 
 def font(path, size):
@@ -561,7 +575,8 @@ FACE_KNOBS = ["Mode", "Mix", "Tone"]
 
 def face_origin(name):
     c = ANCH["knobs"][name]["c"]
-    return int(round(c[0] - FACE_S / 2.0)), int(round(c[1] - FACE_S / 2.0 + 6))
+    s = FACE_S[name]
+    return int(round(c[0] - s / 2.0)), int(round(c[1] - s / 2.0 + 6))
 
 
 def face_pointer_strip(name, frames=127, sweep=300.0):
@@ -572,7 +587,8 @@ def face_pointer_strip(name, frames=127, sweep=300.0):
     ex, ey, ez = np.array(a_["ex"]) - c, np.array(a_["ey"]) - c, np.array(a_["ez"]) - c
     ox, oy = face_origin(name)
     r0, r1, drop = POINTER[name]
-    strip = Image.new("RGBA", (FACE_S, FACE_S * frames), (0, 0, 0, 0))
+    fs = FACE_S[name]
+    strip = Image.new("RGBA", (fs, fs * frames), (0, 0, 0, 0))
     white = (248, 248, 246, 255)
 
     def px(rho, ang, down=0.0):
@@ -582,7 +598,7 @@ def face_pointer_strip(name, frames=127, sweep=300.0):
     wd = (3.2 if name == "Mode" else 2.6) * SS
     for fi in range(frames):
         ang = math.radians(-sweep / 2 + sweep * fi / (frames - 1))
-        im = Image.new("RGBA", (FACE_S * SS, FACE_S * SS), (0, 0, 0, 0))
+        im = Image.new("RGBA", (fs * SS, fs * SS), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         top = [px(r0, ang), px(r1, ang)]
         d.line(top, fill=white, width=int(wd))
@@ -595,7 +611,7 @@ def face_pointer_strip(name, frames=127, sweep=300.0):
             lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
             ImageDraw.Draw(lay).line(side, fill=(206, 206, 204, al), width=int(wd * 0.85), joint="curve")
             im.alpha_composite(lay)
-        strip.paste(downsample(im, FACE_S, FACE_S), (0, fi * FACE_S))
+        strip.paste(downsample(im, fs, fs), (0, fi * fs))
     return strip
 
 
@@ -625,10 +641,14 @@ def treadle_strip():
     patch of whole screen pixels feathered into the plate. Colours are reduced to 256 so the strip stays small."""
     x0, y0, w, h = ANCH["treadle"]["patch"]
     strip = Image.new("RGBA", (w, h * TR_FRAMES), (0, 0, 0, 0))
+    under = desk().crop((x0, y0, x0 + w, y0 + h))
     for i in range(TR_FRAMES):
-        im = Image.open(os.path.join(CHASSIS, "tread_%02d.png" % i)).convert("RGB")
-        if im.size != (w, h):
-            raise ValueError("tread_%02d.png is %s, anchors.json says %s" % (i, im.size, (w, h)))
+        fr = Image.open(os.path.join(CHASSIS, "tread_%02d.png" % i)).convert("RGBA")
+        if fr.size != (w, h):
+            raise ValueError("tread_%02d.png is %s, anchors.json says %s" % (i, fr.size, (w, h)))
+        im = under.copy()
+        im.alpha_composite(fr)                   # the same desk as the page under the frame's clear and shadowed pixels
+        im = im.convert("RGB")
         q = im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
         strip.paste(edge_feather(q, 8.0), (0, i * h))
     return strip
@@ -637,7 +657,7 @@ def treadle_strip():
 def ladder_box():
     pts = ANCH["ladder"]
     r = ANCH["led_r"]
-    pad = int(r * 4.4)
+    pad = int(r * 3.4)
     x0 = int(min(p[0] for p in pts)) - pad
     y0 = int(min(p[1] for p in pts)) - pad
     x1 = int(max(p[0] for p in pts)) + pad
@@ -676,7 +696,7 @@ def ladder_strip():
 
 def engage_box():
     lc = ANCH["engage_lamp"]["c"]
-    r = int(ANCH["engage_lamp"]["r"] * 5.0)
+    r = int(ANCH["engage_lamp"]["r"] * 3.6)
     return int(lc[0]) - r, int(lc[1]) - r, 2 * r, 2 * r
 
 
@@ -766,7 +786,7 @@ def face_widgets():
     wg.append(dict(kind="treadle", param="Treadle", x=x0, y=y0, cw=w, ch=h, strip="treadle.png"))
     for p in FACE_KNOBS:                                 # after the treadle: its patch overlaps nothing, but keep pointers on top
         x, y = face_origin(p)
-        wg.append(dict(kind="face", param=p, x=x, y=y, cw=FACE_S, ch=FACE_S, strip="face_%s.png" % p.lower()))
+        wg.append(dict(kind="face", param=p, x=x, y=y, cw=FACE_S[p], ch=FACE_S[p], strip="face_%s.png" % p.lower()))
     x, y, w, h = ladder_box()
     wg.append(dict(kind="ladder", param="Treadle", x=x, y=y, cw=w, ch=h, strip="ladder.png"))
     x, y, w, h = engage_box()
@@ -844,15 +864,15 @@ MOTION_CARD = [("H", "HOW IT MOVES"),
 def card_chart(p):
     x0, y0, cw, ch = CARD
     y = y0 + 26
-    p.text((x0 + 20, y), "THE MODES", 20, INK, track=1.4, anchor="lm", path=FONT_ARCHIVO)
+    p.text((x0 + 16, y), "THE MODES", 20, INK, track=1.4, anchor="lm", path=FONT_ARCHIVO)
     y += 24
     for title, sub, rows in CHART:
-        p.text((x0 + 20, y), title, 15, (176, 24, 22), track=1.8, anchor="lm", path=FONT_ARCHIVO)
-        p.text((x0 + cw - 18, y), sub, 13, INK, track=0.1, anchor="rm", path=FONT_MED)
+        p.text((x0 + 16, y), title, 15, (176, 24, 22), track=1.8, anchor="lm", path=FONT_ARCHIVO)
+        p.text((x0 + cw - 14, y), sub, 13, INK, track=0.1, anchor="rm", path=FONT_MED)
         y += 17
         for row in rows:
-            p.text((x0 + 22, y), row, 15, INK, track=0.35, anchor="lm", path=FONT_SEMI)
-            y += 17.5
+            p.text((x0 + 18, y), row, 15, INK, track=0.35, anchor="lm", path=FONT_SEMI)
+            y += 17
         y += 8
 
 
@@ -861,18 +881,36 @@ def card_print(p, lines):
     y = y0 + 32
     for kind, t in lines:
         if kind == "H":
-            p.text((x0 + 20, y), t, 20, INK, track=1.2, anchor="lm", path=FONT_ARCHIVO)
+            p.text((x0 + 16, y), t, 20, INK, track=1.2, anchor="lm", path=FONT_ARCHIVO)
             y += 30
         elif kind == "R":
             a, b = t
-            p.text((x0 + 20, y), a, 15, (176, 24, 22), track=1.2, anchor="lm", path=FONT_ARCHIVO)
-            p.text((x0 + 20 + 66, y), b, 15, INK, track=0.2, anchor="lm", path=FONT_MED)
+            p.text((x0 + 16, y), a, 15, (176, 24, 22), track=1.2, anchor="lm", path=FONT_ARCHIVO)
+            p.text((x0 + 16 + 64, y), b, 15, INK, track=0.2, anchor="lm", path=FONT_MED)
             y += 22
         elif kind == "T":
-            p.text((x0 + 20 + 66, y), t, 15, INK, track=0.2, anchor="lm", path=FONT_MED)
+            p.text((x0 + 16 + 64, y), t, 15, INK, track=0.2, anchor="lm", path=FONT_MED)
             y += 21
         else:
             y += 10
+
+
+def desk():
+    """Behind everything: the butcher-block desk, lit like the pedal (tools/chassis/desk.png, render_pedal.py --desk)."""
+    im = Image.open(os.path.join(CHASSIS, "desk.png")).convert("RGBA")
+    if im.size != (W, HT):
+        raise ValueError("tools/chassis/desk.png must be %dx%d" % (W, HT))
+    return im
+
+
+def lay_panel(im, pan, x, y):
+    """Lay the deck on the desk: a tight contact shadow and a wider soft one, thrown right and down like the pedal's."""
+    a = pan.getchannel("A")
+    for dx, dy, blur, alpha in ((2, 3, 2.5, 150), (7, 10, 13, 115)):
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((18, 10, 4, alpha), (x + dx, y + dy), a)
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    im.alpha_composite(pan, (x, y))
 
 
 def draw_page(sub):
@@ -880,20 +918,17 @@ def draw_page(sub):
     plate = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
     if plate.size != (W, HT):
         raise ValueError("tools/chassis/pedal.png must be %dx%d" % (W, HT))
-    im = plate.copy()
-    panel = deck_panel(PW, PH)
-    sh = Image.new("RGBA", (W, HT), (0, 0, 0, 0))
-    sh.paste((0, 0, 0, 190), (PX - 5, PY + 7), panel.getchannel("A"))
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)))
-    im.alpha_composite(panel, (PX, PY))
-    sc = screw(14)
-    for sx, sy in ((PX + 20, PY + 20), (PX + PW - 20, PY + 20), (PX + 20, PY + PH - 20), (PX + PW - 20, PY + PH - 20)):
-        im.alpha_composite(sc, (sx - 7, sy - 7))
+    im = desk()
+    im.alpha_composite(plate)                    # before the deck: its shadow must not dim the deck's labels
+    lay_panel(im, deck_panel(PW, PH), PX, PY)
     x0, y0, cw, ch = CARD
     sh = Image.new("RGBA", (W, HT), (0, 0, 0, 0))
     ImageDraw.Draw(sh).rounded_rectangle([x0 + 3, y0 + 6, x0 + cw + 3, y0 + ch + 6], radius=10, fill=(0, 0, 0, 150))
     im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5)))
     im.alpha_composite(alu_card(cw, ch), (x0, y0))
+    sc = screw(14)
+    for sx, sy in ((PX + 20, PY + 20), (PX + PW - 20, PY + 20), (PX + 20, PY + PH - 20), (PX + PW - 20, PY + PH - 20)):
+        im.alpha_composite(sc, (sx - 7, sy - 7))
     deck = pedal_deck() if sub == 0 else motion_deck()
     p = Print(W, HT)
     for wd in deck:
@@ -904,20 +939,20 @@ def draw_page(sub):
             name_y = wd["y"] + NAME_Y
         p.text((wd["x"] + CELL_W / 2, name_y), NAMES[wd["param"]], 15, SILVER, track=1.2, path=FONT_ARCHIVO)
     title = "THE PEDAL" if sub == 0 else "MOTION"
-    p.text((COL_X0 + 16, 44), title, 26, SILVER, track=2.0, anchor="lm", path=FONT_ARCHIVO)
-    p.text((COL_X0 + 4 * COL_PITCH - 14, 46), "Q-LINK COLUMNS", 15, SILVER_DIM, track=1.8, anchor="rm", path=FONT_SEMI)
-    p.line([(COL_X0 + 8, 64), (COL_X0 + 4 * COL_PITCH - 14, 64)], width=1.2, fill=SILVER_DIM)
+    p.text((COL_X0 + 16, PY + 30), title, 26, SILVER, track=2.0, anchor="lm", path=FONT_ARCHIVO)
+    p.text((COL_X0 + 4 * COL_PITCH - 14, PY + 32), "Q-LINK COLUMNS", 15, SILVER_DIM, track=1.8, anchor="rm", path=FONT_SEMI)
+    p.line([(COL_X0 + 8, PY + 48), (COL_X0 + 4 * COL_PITCH - 14, PY + 48)], width=1.2, fill=SILVER_DIM)
     titles = PEDAL_TITLES if sub == 0 else MOTION_TITLES
     for c, t in enumerate(titles):
-        p.text((col_x(c) + CELL_W / 2, 79), t, 15, RED, track=1.8, path=FONT_SEMI)
+        p.text((col_x(c) + CELL_W / 2, PY + 63), t, 15, RED, track=1.8, path=FONT_SEMI)
     if sub == 0:
         cx = col_x(1) + CELL_W / 2
         for i, t in enumerate(PEDAL_NOTES):
-            p.text((cx, 366 + i * 22), t, 15, SILVER_DIM if i else SILVER, track=0.9 if i else 1.4, path=FONT_SEMI)
+            p.text((cx, ROWS[2] + 26 + i * 22), t, 15, SILVER_DIM if i else SILVER, track=0.9 if i else 1.4, path=FONT_SEMI)
         card_chart(p)
     else:
         card_print(p, MOTION_CARD)
-    p.text((COL_X0 + 16, 608), "GREASYCRATEZ", 14, SILVER_DIM, track=2.6, anchor="lm", path=FONT_SEMI)
+    p.text((COL_X0 + 16, PY + PH - 29), "GREASYCRATEZ", 14, SILVER_DIM, track=2.6, anchor="lm", path=FONT_SEMI)
     im.alpha_composite(p.flat())
     return im
 
@@ -996,7 +1031,7 @@ def build_tui():
     for name, fk, sub, widgets, bg, rects in pages:
         ch = children_for(widgets, cell_defs)
         tabs.append(obj(("version", 1), ("tabName", name), ("fnKeyIndex", fk), ("fnKeySubIndex", sub),
-                        ("componentDefinition", component_definition([], ch, bgc, bg_image=bg)),
+                        ("componentDefinition", component_definition([], ch, "ff5e4330", bg_image=bg)),
                         ("qlinkBoundsData", rects)))
     defs = list(cell_defs.items())
     defs.append(("knob overlay", overlay_component("KnobOverlay", knob_overlay_data(False), bgc)))

@@ -1,5 +1,7 @@
 # Swoopz
 
+![Swoopz](docs/screenshots/swoopz.png)
+
 Swoopz is a treadle pitch pedal for standalone Akai MPCs, in the style of the classic expression-pedal pitch shifter
 that guitarists rock for squeals, dive bombs and octave riffs. Rock the TREADLE from heel to toe and your audio swoops
 up or down by the MODE's interval: up to two octaves up, down to three octaves down, or a harmony voice that glides
@@ -19,7 +21,8 @@ Trap Wobble 808, Tape Stop Loop, Bent: Gnarly 89 and Bent: Spiral Stairs; render
 
 Not affiliated with or endorsed by the makers of the original hardware.
 
-**Status:** 0.2.0 (2026-12-14): built and tested offline (DSP tests pass, validator 0 errors, host_sim PASS) and tried
+**Status:** 0.2.1 (2027-01-01): skin only, the butcher-block desk behind PEDAL and MOTION; tested on
+the MPC Key 61. 0.2.0 (2026-12-14): built and tested offline (DSP tests pass, validator 0 errors, host_sim PASS) and tried
 on an MPC Key 61 (firmware 3.10.1.12). First public release; the new 3D pedal skin is the only change from the 0.1.0
 test build (no DSP, parameter or Q-Link change).
 
@@ -183,5 +186,6 @@ were used as a reference only.
 
 ## Changes
 
+* **0.2.1** (2027-01-01): PEDAL and MOTION now lie on a butcher-block desk (skin only).
 * **0.2.0** (2026-12-14): new 3D pedal skin (skin only; the DSP, parameters, Q-Links and presets are untouched).
 * **0.1.0** (2026-12-14): first build (internal test build, never released).
